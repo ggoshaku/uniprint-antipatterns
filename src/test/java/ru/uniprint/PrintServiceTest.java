@@ -98,6 +98,17 @@ class PrintServiceTest {
         assertEquals(1, orders.size());
     }
 
+    @Test
+    void wideForStaff() {
+        assertAmount(100, service.submit("WIDE", 2, "STAFF", false, false));
+        assertEquals(PrintType.WIDE, service.history().get(0).type());
+    }
+
+    @Test
+    void wideForStudentWithExtras() {
+        assertAmount(435, service.submit("WIDE", 3, "STUDENT", true, true));
+    }
+
     private void assertAmount(double expected, String result) {
         assertTrue(result.startsWith("OK:"));
         assertEquals(expected, Double.parseDouble(result.substring(3)), 0.000001);
