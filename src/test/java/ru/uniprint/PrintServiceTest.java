@@ -1,5 +1,6 @@
 package ru.uniprint;
 
+import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,7 +14,6 @@ class PrintServiceTest {
     @BeforeEach
     void setUp() {
         service = new PrintService();
-        service.clearHistory();
     }
 
     @Test
@@ -67,7 +67,7 @@ class PrintServiceTest {
         assertAll(
                 () -> assertThrows(IllegalArgumentException.class,
                         () -> service.submit(type, pages, customer, false, false)),
-                () -> assertTrue(PrintService.history.isEmpty(), PrintService.history::toString)
+                () -> assertTrue(service.history().isEmpty())
         );
     }
 
@@ -75,19 +75,27 @@ class PrintServiceTest {
     void independentHistory() {
         service.submit("BW", 10, "STAFF", false, false);
         new PrintService().clearHistory();
-        assertEquals(1, PrintService.history.size());
+        assertEquals(1, service.history().size());
     }
 
     @Test
     void saveFailure() {
-        List<String> original = PrintService.history;
-        try {
-            PrintService.history = List.of();
-            assertThrows(UnsupportedOperationException.class,
-                    () -> service.submit("BW", 10, "STAFF", false, false));
-        } finally {
-            PrintService.history = original;
-        }
+        PrintService readOnly = new PrintService(List.of());
+        assertThrows(UnsupportedOperationException.class,
+                () -> readOnly.submit("BW", 10, "STAFF", false, false));
+        assertTrue(readOnly.history().isEmpty());
+    }
+
+    @Test
+    void savedOrder() {
+        service.submit("COLOR", 10, "STUDENT", true, true);
+        List<PrintOrder> orders = service.history();
+        assertEquals(List.of(new PrintOrder(PrintType.COLOR, 10, "STUDENT",
+                true, true, new BigDecimal("435.00"))), orders);
+        assertThrows(UnsupportedOperationException.class, orders::clear);
+        service.clearHistory();
+        assertTrue(service.history().isEmpty());
+        assertEquals(1, orders.size());
     }
 
     private void assertAmount(double expected, String result) {

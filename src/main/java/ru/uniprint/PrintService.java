@@ -9,7 +9,15 @@ public class PrintService {
     private static final BigDecimal URGENT_FEE = BigDecimal.valueOf(100);
     private static final BigDecimal DELIVERY_FEE = BigDecimal.valueOf(200);
 
-    public static List<String> history = new ArrayList<>();
+    private final List<PrintOrder> history;
+
+    public PrintService() {
+        this(new ArrayList<>());
+    }
+
+    PrintService(List<PrintOrder> history) {
+        this.history = history;
+    }
 
     public String submit(
             String type,
@@ -28,7 +36,14 @@ public class PrintService {
             throw new IllegalArgumentException("Неизвестная категория: " + customer);
         }
 
-        BigDecimal total = printType.cost(pages);
+        BigDecimal total = calculateTotal(printType, pages, customer, urgent, delivery);
+        history.add(new PrintOrder(printType, pages, customer, urgent, delivery, total));
+        return "OK:" + total;
+    }
+
+    private BigDecimal calculateTotal(PrintType type, int pages, String customer,
+                                      boolean urgent, boolean delivery) {
+        BigDecimal total = type.cost(pages);
         if (customer.equals("STUDENT")) {
             total = total.subtract(total.multiply(STUDENT_DISCOUNT));
         }
@@ -38,22 +53,11 @@ public class PrintService {
         if (delivery) {
             total = total.add(DELIVERY_FEE);
         }
-        total = total.setScale(2);
-
-        String order = type + ";" + pages
-                + ";" + customer + ";" + total;
-        history.add(order);
-
-        System.out.println("Order created");
-        System.out.println("Price: " + total);
-
-        return "OK:" + total;
+        return total.setScale(2);
     }
 
-    public void printReport() {
-        for (String order : history) {
-            System.out.println(order);
-        }
+    public List<PrintOrder> history() {
+        return List.copyOf(history);
     }
 
     public void clearHistory() {
